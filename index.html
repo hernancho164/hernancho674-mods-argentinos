@@ -1580,6 +1580,19 @@
         html, body { -webkit-user-select:none; -moz-user-select:none; user-select:none; -webkit-touch-callout:none; }
         img, a, svg, canvas, video, iframe { -webkit-user-drag:none; user-drag:none; }
         input, textarea, select, [contenteditable="true"] { -webkit-user-select:text; -moz-user-select:text; user-select:text; }
+        /* ===== CONTADOR DE DESCARGAS ===== */
+        .dl-stats { margin: 14px 0; background:#141414; border:3px solid #ffcc00; border-radius:6px; padding:10px 16px; box-shadow:0 8px 16px rgba(0,0,0,.5); font-family:'VCRMono',monospace; color:#fff; text-align:left; -webkit-user-select:none; user-select:none; }
+        .dl-fila { display:flex; align-items:center; gap:10px; padding:5px 0; font-size:15px; }
+        .dl-icono { color:#5bd65b; font-weight:bold; width:18px; text-align:center; font-size:18px; }
+        .dl-nombre { flex:1; color:#ccc; letter-spacing:1px; }
+        .dl-num { color:#fff; font-size:18px; font-variant-numeric:tabular-nums; display:inline-block; }
+        .dl-hoy { color:#8a8a8a; font-size:12px; margin-left:6px; }
+        .dl-total { border-top:2px dashed #ffcc00; margin-top:6px; padding-top:9px; }
+        .dl-total .dl-icono, .dl-total .dl-nombre { color:#ffcc00; }
+        .dl-total .dl-num { color:#ffcc00; font-size:22px; }
+        .dl-sube { animation: dlSube .9s ease-out; }
+        @keyframes dlSube { 0% { color:#5bd65b; transform:scale(1.3); } 100% { transform:scale(1); } }
+        @media (prefers-reduced-motion: reduce) { .dl-sube { animation:none; } }
     </style>
 <script>
 (function () {
@@ -3453,6 +3466,139 @@
     [100, 400, 1000, 2500].forEach(function(t){ setTimeout(ajustar, t); });
     pant.addEventListener('wheel', function(e){ e.preventDefault(); }, { passive:false });
     pant.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive:false });
+})();
+</script>
+<script>
+/* ===== CONTADOR DE DESCARGAS (GameBanana en vivo + ModDB/Steam desde descargas.json) ===== */
+(function () {
+    var CADA_GB = 60000, CADA_JSON = 300000;
+    var TIPOS = { sounds:'Sound', mods:'Mod', maps:'Map', skins:'Skin', sprays:'Spray', tools:'Tool', wips:'Wip', guis:'Gui', scripts:'Script' };
+    var filas = [];          // { el, clave, fuente }
+    var tablas = [];         // { total, filas: [...] }
+    var datos = {};          // descargas.json
+    var vivo = {};           // valores en vivo de GameBanana
+    var fmt = function (n) { return n.toLocaleString('es-AR'); };
+
+    function claveDe(url) {
+        var m = url.match(/^https:\/\/gamebanana\.com\/(\w+)\/(\d+)/);
+        if (m && TIPOS[m[1]]) return { clave: 'gb:' + TIPOS[m[1]] + '/' + m[2], fuente: 'GameBanana', tipo: TIPOS[m[1]], id: m[2] };
+        if (/^https?:\/\/(www\.)?moddb\.com\//.test(url))
+            return { clave: 'moddb:' + url.split('#')[0].split('?')[0].replace(/\/$/, '').toLowerCase().replace('http://', 'https://').replace('://moddb.com', '://www.moddb.com'), fuente: 'ModDB' };
+        m = url.match(/^https:\/\/steamcommunity\.com\/sharedfiles\/filedetails\/\?id=(\d+)/);
+        if (m) return { clave: 'steam:' + m[1], fuente: 'Steam Workshop (suscriptores)' };
+        return null;
+    }
+
+    function valor(f) {
+        if (f.clave in vivo) return { d: vivo[f.clave] };
+        return datos[f.clave] || null;
+    }
+
+    function pintar() {
+        tablas.forEach(function (t) {
+            var suma = 0, alguno = false;
+            t.filas.forEach(function (f) {
+                var v = valor(f), num = f.el.querySelector('.dl-num'), hoy = f.el.querySelector('.dl-hoy');
+                if (v && typeof v.d === 'number') {
+                    suma += v.d; alguno = true;
+                    animar(num, v.d);
+                    hoy.textContent = v.hoy ? '(' + v.hoy + ' hoy)' : '';
+                } else { num.textContent = '—'; }
+            });
+            if (t.total) { if (alguno) animar(t.total.querySelector('.dl-num'), suma); else t.total.querySelector('.dl-num').textContent = '—'; }
+        });
+    }
+
+    function animar(el, nuevo) {
+        var antes = parseInt(el.dataset.v || '-1', 10);
+        if (antes === nuevo) return;
+        el.dataset.v = nuevo;
+        el.textContent = fmt(nuevo);
+        if (antes >= 0 && nuevo > antes) { el.classList.remove('dl-sube'); void el.offsetWidth; el.classList.add('dl-sube'); }
+    }
+
+    function fila(fuente, total) {
+        var d = document.createElement('div');
+        d.className = 'dl-fila' + (total ? ' dl-total' : '');
+        d.innerHTML = '<span class="dl-icono">&#8595;</span><span class="dl-nombre"></span><span><span class="dl-num">…</span><span class="dl-hoy"></span></span>';
+        d.querySelector('.dl-nombre').textContent = fuente;
+        return d;
+    }
+
+    function armar() {
+        var usados = new Set();
+        document.querySelectorAll('.download-container').forEach(function (cont) {
+            var vistos = {}, lista = [];
+            cont.querySelectorAll('a[href]').forEach(function (a) {
+                var k = claveDe(a.href);
+                if (k && !vistos[k.clave]) { vistos[k.clave] = 1; lista.push(k); }
+            });
+            if (!lista.length) return;
+            var caja = document.createElement('div');
+            caja.className = 'dl-stats';
+            var t = { filas: [], total: null };
+            lista.forEach(function (k) {
+                var el = fila(k.fuente, false);
+                caja.appendChild(el);
+                var f = { el: el, clave: k.clave, fuente: k.fuente, tipo: k.tipo, id: k.id };
+                filas.push(f); t.filas.push(f);
+            });
+            if (lista.length > 1) { t.total = fila('TOTAL DE DESCARGAS', true); caja.appendChild(t.total); }
+            // debajo del cartel (media-box) más cercano; si no hay, arriba de los botones
+            var nodo = cont.parentElement, media = null;
+            while (nodo && !media) {
+                for (var i = 0; i < nodo.children.length; i++) {
+                    var h = nodo.children[i];
+                    if (h.classList.contains('media-box') && !usados.has(h)) { media = h; break; }
+                }
+                nodo = nodo.parentElement;
+                if (nodo && nodo.tagName === 'BODY') break;
+            }
+            if (media) { usados.add(media); media.insertAdjacentElement('afterend', caja); }
+            else cont.parentElement.insertBefore(caja, cont);
+            tablas.push(t);
+        });
+    }
+
+    function cargarJSON() {
+        fetch('descargas.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) { if (j && j.items) { datos = j.items; pintar(); } })
+            .catch(function () {});
+    }
+
+    function numeroDe(j) {
+        var v = j && (j._nDownloadCount !== undefined ? j._nDownloadCount : j._nDownloads);
+        return typeof v === 'number' ? v : null;
+    }
+
+    function cargarGB() {
+        if (document.visibilityState === 'hidden') return;
+        var unicos = {};
+        filas.forEach(function (f) { if (f.fuente === 'GameBanana') unicos[f.clave] = f; });
+        Object.keys(unicos).forEach(function (c) {
+            var f = unicos[c], base = 'https://gamebanana.com/apiv11/' + f.tipo + '/' + f.id + '/ProfilePage';
+            fetch(base + '?_csvProperties=_nDownloadCount', { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    var n = numeroDe(j);
+                    if (n !== null) return n;
+                    return fetch(base, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(numeroDe);
+                })
+                .then(function (n) { if (n !== null) { vivo[c] = n; pintar(); } })
+                .catch(function () {});
+        });
+    }
+
+    function iniciar() {
+        armar();
+        pintar();
+        cargarJSON(); cargarGB();
+        setInterval(cargarJSON, CADA_JSON);
+        setInterval(cargarGB, CADA_GB);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { cargarGB(); cargarJSON(); } });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
 </script>
 </body>
