@@ -1,0 +1,29 @@
+name: Actualizar descargas
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Leer contadores
+        run: python scripts/actualizar_descargas.py
+      - name: Guardar si cambió algo
+        run: |
+          if [ -n "$(git status --porcelain descargas.json)" ]; then
+            git config user.name "descargas-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add descargas.json
+            git commit -m "Actualizar descargas"
+            git push
+          fi
