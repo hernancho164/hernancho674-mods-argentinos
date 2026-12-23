@@ -1381,6 +1381,16 @@
         @keyframes devRayas { to { background-position: 28px 0, 0 0; } }
         @keyframes devLed { 0%,100% { opacity:1; } 50% { opacity:.35; } }
         @media (prefers-reduced-motion: reduce) { .dev-badge, .dev-badge::after, .dev-badge::before { animation:none !important; } .dev-gif { display:none; } }
+        /* ===== CARTEL BETA HL2 ===== */
+        .hl2-beta { position:relative; max-width:640px; margin:0 auto 22px; padding:20px 18px; border:2px solid #ffa000; border-radius:10px; overflow:hidden; text-align:center;
+            background: repeating-linear-gradient(0deg, rgba(255,160,0,.07) 0 1px, transparent 1px 4px), linear-gradient(180deg, rgba(40,22,0,.92), rgba(10,8,5,.94)); animation: hl2Pulso 2s ease-in-out infinite; }
+        .hl2-beta::before { content:''; position:absolute; left:-40%; top:0; width:30%; height:100%; background:linear-gradient(100deg,transparent,rgba(255,190,80,.22),transparent); animation: hl2Barrido 3.5s ease-in-out infinite; pointer-events:none; }
+        .hl2-beta-cab { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:16px; }
+        .hl2-beta-logo { flex:none; width:clamp(60px,14vw,90px); height:auto; filter:drop-shadow(0 0 10px rgba(255,160,0,.6)); }
+        .hl2-beta strong { font-family:'TrebucBD',sans-serif; font-size:clamp(1.5rem,6vw,2.6rem); letter-spacing:2px; color:#ffb52e; text-shadow:0 0 12px rgba(255,160,0,.85), 0 3px 0 #000; }
+        @keyframes hl2Pulso { 0%,100% { box-shadow:0 0 12px rgba(255,160,0,.35); } 50% { box-shadow:0 0 30px rgba(255,160,0,.8); } }
+        @keyframes hl2Barrido { 0%,45% { left:-40%; } 100% { left:130%; } }
+        @media (prefers-reduced-motion: reduce) { .hl2-beta, .hl2-beta::before { animation:none; } }
         /* Aparicion al scroll */
         .rv { opacity:0; transform: translateY(18px); transition: opacity .6s ease, transform .6s var(--ease); }
         .rv.rv-in { opacity:1; transform:none; }
@@ -1934,7 +1944,12 @@
 
             <div id="hl2" class="section-content">
                 <h2 class="section-title">Half-Life 2 Argentino</h2>
-                <span class="dev-badge dev"><img class="dev-gif" src="development.gif" alt=""><span>En Desarrollo</span></span>
+                <div class="hl2-beta">
+                    <div class="hl2-beta-cab">
+                        <img class="hl2-beta-logo" src="hl2argLogo.png" alt="">
+                        <strong>¡BETA DISPONIBLE!</strong>
+                    </div>
+                </div>
                 <div class="media-box"><img src="hl2arg.png" alt="Half-Life 2 Argentino"></div>
                 <div class="vc" data-catalogo="hl2">
                     <div class="vc-escenario">
@@ -1945,8 +1960,12 @@
                     <div class="vc-cuenta"></div>
                     <div class="vc-tira"></div>
                 </div>
-                <p>Este mod sigue en desarrollo pero ya podés ver algunos videos de cómo va quedando.</p>
-                <div class="warning-box">⚠️ Próximamente disponible. Todavía no hay descarga habilitada.</div>
+                <p>La beta ya se puede jugar. Mirá algunos videos de cómo va quedando y descargala acá abajo.</p>
+                <div class="warning-box">⚠️ Es una versión beta: el mod todavía no está terminado.</div>
+                <div class="download-container">
+                    <a href="https://gamebanana.com/mods/760498" target="_blank" rel="noopener" class="btn-download">Descarga por GameBanana</a>
+                    <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3733134066" target="_blank" rel="noopener" class="btn-download">Workshop de Steam</a>
+                </div>
             </div>
 
             <div id="postal2" class="section-content">
