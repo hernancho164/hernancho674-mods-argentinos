@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-25T09:59:27+00:00",
+ "actualizado": "2026-12-25T17:11:39+00:00",
  "items": {
   "moddb:https://www.moddb.com/games/half-life/addons/voces-argentinas-half-life-1": {
    "d": 440,
@@ -18,7 +18,7 @@
    "d": 2600
   },
   "gb:Mod/628158": {
-   "d": 616
+   "d": 617
   },
   "gb:Mod/631399": {
    "d": 493
@@ -45,16 +45,16 @@
    "d": 6
   },
   "steam:3446931595": {
-   "d": 364
+   "d": 366
   },
   "steam:3622694429": {
    "d": 1424
   },
   "gb:Mod/760498": {
-   "d": 5
+   "d": 7
   },
   "steam:3733134066": {
-   "d": 29
+   "d": 32
   }
  }
 }
